@@ -902,6 +902,18 @@ err(
     span { loc = "location", message = "cannot use 'volatile' as a type modifier" }
 )
 
+err(
+    "unscoped-enum-attribute-conflicts-with-enum-class",
+    20020,
+    "conflicting scoped/unscoped enum specification",
+    span
+    {
+        loc = "attr:Modifier",
+        message = "'[UnscopedEnum]' attribute makes the enum unscoped, which conflicts with the 'class' keyword; the enum is treated as unscoped",
+    },
+    span { loc = "classKeywordLoc", message = "'class' makes the enum scoped" }
+)
+
 warning(
     "unintended-empty-statement",
     20101,
