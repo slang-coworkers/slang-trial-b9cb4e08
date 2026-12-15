@@ -5950,7 +5950,8 @@ static Decl* parseEnumDecl(Parser* parser)
     // TODO: diagnose this with a warning some day, and move
     // toward deprecating it.
     //
-    bool isEnumClass = AdvanceIf(parser, "class");
+    Token classKeywordToken;
+    bool isEnumClass = AdvanceIf(parser, "class", &classKeywordToken);
     bool isUnscoped = false;
 
     if (!isEnumClass)
@@ -5958,6 +5959,28 @@ static Decl* parseEnumDecl(Parser* parser)
         if (parser->options.optionSet.getBoolOption(CompilerOptionName::UnscopedEnum))
         {
             isUnscoped = true;
+        }
+    }
+    else if (parser->pendingModifiers)
+    {
+        // The declaration's modifiers are still pending here (`CompleteDecl`
+        // attaches them), so `[UnscopedEnum]` is still an unchecked attribute
+        // and has to be matched by name, as in `isUnscopedEnum`.
+        for (auto modifier : *parser->pendingModifiers)
+        {
+            bool isUnscopedEnumAttribute = as<UnscopedEnumAttribute>(modifier) != nullptr;
+            if (auto uncheckedAttribute = as<UncheckedAttribute>(modifier))
+            {
+                isUnscopedEnumAttribute =
+                    getText(uncheckedAttribute->keywordName) == "UnscopedEnum";
+            }
+            if (isUnscopedEnumAttribute)
+            {
+                parser->sink->diagnose(Diagnostics::UnscopedEnumAttributeConflictsWithEnumClass{
+                    .attr = modifier,
+                    .classKeywordLoc = classKeywordToken.loc,
+                });
+            }
         }
     }
 
